@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_BACKUP_BYTES, validateBackup } from "@/features/backup/validate";
 import { THEME_COOKIE } from "@/lib/theme";
+import { DEMO_BLOCKED_MESSAGE, isDemo } from "@/lib/demo";
 
 /**
  * Restore from a JSON backup (PRD §10.2). Re-validates on the server, then
@@ -11,6 +12,8 @@ import { THEME_COOKIE } from "@/lib/theme";
  * before calling this.
  */
 export async function POST(request: NextRequest) {
+  // Public demo: a stranger's file must not replace the sample data.
+  if (isDemo) return NextResponse.json({ error: DEMO_BLOCKED_MESSAGE }, { status: 403 });
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

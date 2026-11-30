@@ -1,8 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serverEnv } from "@/lib/env";
 import { todayInTimeZone } from "@/lib/dates/date-only";
+import { isCronAuthorized } from "@/lib/auth/cron";
 
 /**
  * Daily recurring-transaction processing (TAD §7.1), invoked by Vercel Cron.
@@ -10,7 +10,7 @@ import { todayInTimeZone } from "@/lib/dates/date-only";
  * happen atomically in public.process_recurring_schedules. Safe to retry.
  */
 export async function GET(request: NextRequest) {
-  if (!isAuthorized(request.headers.get("authorization"))) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -25,10 +25,4 @@ export async function GET(request: NextRequest) {
   const result = data?.[0] ?? { schedules_processed: 0, transactions_created: 0 };
   console.info("[cron] recurring processing", { date: today, ...result });
   return NextResponse.json({ ok: true, date: today, ...result });
-}
-
-function isAuthorized(header: string | null): boolean {
-  const expected = Buffer.from(`Bearer ${serverEnv.cronSecret}`);
-  const actual = Buffer.from(header ?? "");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }

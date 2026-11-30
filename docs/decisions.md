@@ -184,3 +184,13 @@ chart colours, etc.) were derived to keep the same identity.
   - Photos are stored in the private Storage bucket `avatars/<user id>/`. RLS limits access to the owner's folder.
   - `profiles.avatar_path` points at the current file. `/api/avatar` serves it to the signed-in user with private, per-version caching.
   - Old files are deleted when a photo is replaced or removed. Photos are not part of JSON backups or CSV exports.
+
+## Public demo (2026-11-30)
+
+A second Vercel project deploys the same code with `DEMO_MODE=true`, pointed at the **Dev** Supabase project. Production never sets `DEMO_MODE`.
+
+- **Sign-in:** the login page shows "Enter demo". The server mints a one-time magic-link token with the secret key (no email sent) and redeems it, so no demo password exists anywhere.
+- **Blocked in demo:** change password (Security screen hidden and redirected), profile photo upload, restore from backup. Everything else is editable.
+- **Sample data:** `features/demo/sample-data.ts` builds a valid backup covering the 12 months up to today (fixed seed, so the same story every night). `/api/cron/reset-demo` (00:00 UTC-8, `0 8 * * *`) loads it through `restore_backup` as the demo user. The route returns 404 when `DEMO_MODE` is off.
+- **Demo project environment variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_AUTH_EMAIL` (all from `.env.local` / Dev), a new `CRON_SECRET`, `APP_TIME_ZONE`, and `DEMO_MODE=true`.
+- **Local preview:** the `pocket-watch-demo` launch config runs `next dev` on port 3001 with `DEMO_MODE=true`.

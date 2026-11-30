@@ -7,6 +7,8 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { validateBackup } from "@/features/backup/validate";
+import { buildDemoBackup } from "@/features/demo/sample-data";
+import type { IsoDate } from "@/lib/dates/date-only";
 
 const OWNER = "00000000-0000-4000-8000-000000000001";
 const STUB = `
@@ -118,6 +120,22 @@ describe("restore_backup", () => {
     await db.exec(`set role anon;`);
     await expect(db.query(`select public.restore_backup('{}'::jsonb)`)).rejects.toThrow(/permission denied/);
     await db.exec(`reset role;`);
+  });
+});
+
+describe("demo sample data", () => {
+  it("loads through restore_backup, and the daily job has nothing left to catch up", async () => {
+    const today = "2026-11-30" as IsoDate;
+    const backup = buildDemoBackup(today);
+    const counts = await asOwner(async () => (await db.query<{ r: Record<string, number> }>(`select public.restore_backup($1::jsonb) as r`, [JSON.stringify(backup)])).rows[0].r);
+    expect(counts.transactions).toBe(backup.data.transactions.length);
+    expect(counts.recurring_schedules).toBe(10);
+
+    const run = (await db.query<{ created: number }>(`select transactions_created as created from public.process_recurring_schedules($1)`, [today])).rows[0];
+    expect(run.created).toBe(0);
+    // Tomorrow's job continues the schedules without duplicating anything.
+    const next = (await db.query<{ created: number }>(`select transactions_created as created from public.process_recurring_schedules('2026-12-01')`)).rows[0];
+    expect(next.created).toBe(2); // the 1st: paycheque + rent
   });
 });
 

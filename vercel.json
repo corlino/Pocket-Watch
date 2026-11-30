@@ -3,6 +3,10 @@
   "framework": "nextjs",
   "crons": [
     {
+      "path": "/api/cron/reset-demo",
+      "schedule": "0 8 * * *"
+    },
+    {
       "path": "/api/cron/recurring-transactions",
       "schedule": "15 8 * * *"
     }

@@ -9,6 +9,8 @@ import { ACTIVITY_COOKIE, HOME_PATH, LOGIN_PATH, activityCookieOptions } from "@
 import { requireUser } from "@/lib/auth/dal";
 import { passwordProblem } from "@/lib/auth/password";
 import { THEME_COOKIE } from "@/lib/theme";
+import { DEMO_BLOCKED_MESSAGE, isDemo } from "@/lib/demo";
+import { signInAsDemo } from "@/features/demo/session";
 
 export type LoginState = { error?: string } | undefined;
 
@@ -46,14 +48,40 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "We couldn't sign you in right now. Check your connection and try again." };
   }
 
+  await startSession(supabase);
+  redirect(safeNext(parsed.data.next));
+}
+
+/** Post-sign-in: start the inactivity clock and apply the saved appearance on this device. */
+async function startSession(supabase: Awaited<ReturnType<typeof createClient>>) {
   const jar = await cookies();
   jar.set(ACTIVITY_COOKIE, "1", activityCookieOptions);
-  // Apply the saved appearance on this device from the first page.
   const { data: prefs } = await supabase.from("preferences").select("appearance").maybeSingle();
   if (prefs?.appearance) {
     jar.set(THEME_COOKIE, prefs.appearance, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
   }
-  redirect(safeNext(parsed.data.next));
+}
+
+/**
+ * Demo deployments only: one-tap sign-in as the demo account, via a one-time
+ * token minted and redeemed on the server (no password involved).
+ */
+export async function enterDemo(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  if (!isDemo) return { error: "The demo isn't available here." };
+  const next = formData.get("next");
+
+  const supabase = await createClient();
+  const { error } = await signInAsDemo(supabase);
+  if (error) {
+    console.error("[demo] sign-in failed", error.code ?? error.status);
+    if (error.status === 429 || error.code === "over_request_rate_limit") {
+      return { error: "The demo is busy right now. Wait a minute and try again." };
+    }
+    return { error: "We couldn't open the demo right now. Please try again." };
+  }
+
+  await startSession(supabase);
+  redirect(safeNext(typeof next === "string" ? next : undefined));
 }
 
 export type ChangePasswordState =
@@ -66,6 +94,7 @@ export type ChangePasswordState =
  * it, so an unattended signed-in device can't be used to take over the account.
  */
 export async function changePassword(_prev: ChangePasswordState, formData: FormData): Promise<ChangePasswordState> {
+  if (isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
   const confirm = String(formData.get("confirm") ?? "");

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { requireUser } from "@/lib/auth/dal";
 import type { ActionResult } from "@/features/transactions/types";
 import { AVATAR_BUCKET, AVATAR_MAX_UPLOAD_BYTES } from "./avatar";
+import { DEMO_BLOCKED_MESSAGE, isDemo } from "@/lib/demo";
 
 /**
  * Profile photo upload / removal. The browser has already cropped and
@@ -11,6 +12,8 @@ import { AVATAR_BUCKET, AVATAR_MAX_UPLOAD_BYTES } from "./avatar";
  * signature, and RLS on storage.objects limits writes to the user's folder.
  */
 export async function uploadAvatar(formData: FormData): Promise<ActionResult> {
+  // Public demo: no uploads from strangers.
+  if (isDemo) return { ok: false, error: DEMO_BLOCKED_MESSAGE };
   const file = formData.get("avatar");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Choose a photo to upload." };
   if (file.size > AVATAR_MAX_UPLOAD_BYTES) return { ok: false, error: "That photo is too large. Please try another." };

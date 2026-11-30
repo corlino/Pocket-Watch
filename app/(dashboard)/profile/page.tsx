@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ProfileMenuItem, ProfileSection } from "@/components/profile/profile-menu-item";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import { isDemo } from "@/lib/demo";
 import { logout } from "@/features/auth/actions";
 import { getProfile } from "@/features/transactions/queries";
 
@@ -20,7 +22,8 @@ export default function ProfilePage() {
       </Suspense>
 
       <ProfileSection title="Account">
-        <ProfileMenuItem href="/profile/security" icon={ShieldCheck} title="Security" description="Change your password" />
+        {/* The demo account's password can't be changed, so hide the screen. */}
+        {!isDemo && <ProfileMenuItem href="/profile/security" icon={ShieldCheck} title="Security" description="Change your password" />}
         <ProfileMenuItem href="/profile/edit" icon={UserRound} title="Edit Profile" description="Change your display name" />
       </ProfileSection>
 
@@ -49,10 +52,14 @@ async function ProfileHeader() {
   const { displayName, avatarUrl } = await getProfile();
   return (
     <div className="flex flex-col items-center gap-2 py-2 text-center">
-      <AvatarUploader name={displayName} src={avatarUrl} />
+      {isDemo ? (
+        <UserAvatar name={displayName} src={avatarUrl} className="size-22 text-h1" />
+      ) : (
+        <AvatarUploader name={displayName} src={avatarUrl} />
+      )}
       <div>
         <p className="text-h3 font-semibold text-fg">{displayName}</p>
-        <p className="text-caption text-fg-muted">Pocket Watch administrator</p>
+        <p className="text-caption text-fg-muted">{isDemo ? "Demo account" : "Pocket Watch administrator"}</p>
       </div>
     </div>
   );

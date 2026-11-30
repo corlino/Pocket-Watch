@@ -5,6 +5,7 @@ import { BottomNavigation } from "@/components/layout/bottom-navigation";
 import { AppHeader, AppHeaderSkeleton } from "@/components/layout/app-header";
 import { ComposerProvider } from "@/components/transactions/composer-context";
 import { TransactionComposerHost } from "@/components/transactions/transaction-composer-host";
+import { isDemo } from "@/lib/demo";
 
 /**
  * Authenticated app shell. Auth is enforced per data read (lib/auth/dal.ts)
@@ -20,6 +21,11 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
           {/* Pinned top bar: full width of the content column, extends under
               the iPhone status bar (pt-safe) so content never shows through. */}
           <header className="sticky top-0 z-30 border-b border-border bg-surface/95 pt-safe shadow-card backdrop-blur-md">
+            {isDemo && (
+              <p className="border-b border-border bg-brand/12 px-4 py-1 text-center text-caption font-medium text-fg-secondary">
+                Demo with sample data. Changes reset every night.
+              </p>
+            )}
             <div className="mx-auto w-full max-w-content px-4 py-1.5 md:px-8 md:py-2">
               <Suspense fallback={<AppHeaderSkeleton />}>
                 <AppHeader />

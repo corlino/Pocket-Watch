@@ -105,18 +105,28 @@ export function CashFlowChart({
         </p>
       ) : view === "chart" ? (
         <figure aria-describedby={summaryId} className="m-0">
-          <div className="h-52 md:h-60" aria-hidden inert>
+          {/* aria-hidden (not inert: inert would also swallow taps and hover).
+              A tap anywhere in a month's column selects it. The month comes
+              from where the tap lands in the plot area, which is split into
+              equal columns, not from the chart library's hover state (that
+              lags behind quick taps). */}
+          <div
+            className="h-52 cursor-pointer md:h-60 [&_*:focus]:outline-none"
+            aria-hidden
+            onClick={(e) => {
+              const plot = e.currentTarget.querySelector(".recharts-cartesian-grid")?.getBoundingClientRect();
+              if (!plot || plot.width <= 0 || chartData.length === 0) return;
+              const i = Math.floor(((e.clientX - plot.left) / plot.width) * chartData.length);
+              const point = chartData[Math.min(Math.max(i, 0), chartData.length - 1)];
+              if (point) setFocusMonth(point.month);
+            }}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
                 barGap={2}
                 barCategoryGap="22%"
                 margin={{ top: 6, right: 0, bottom: 0, left: -6 }}
-                onClick={(state) => {
-                  const i = Number(state?.activeTooltipIndex);
-                  if (Number.isInteger(i) && chartData[i]) setFocusMonth(chartData[i].month);
-                }}
-                className="cursor-pointer"
                 // Visual only (wrapper is aria-hidden); keyboard/screen-reader
                 // users get the table view and the text summary.
                 accessibilityLayer={false}

@@ -20,7 +20,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Pinned top bar: full width of the content column, extends under
               the iPhone status bar (pt-safe) so content never shows through. */}
-          <header className="sticky top-0 z-30 border-b border-border bg-surface/95 pt-safe shadow-card backdrop-blur-md">
+          <header className="sticky top-0 z-30 border-b border-border bg-surface pt-safe shadow-card">
             {isDemo && (
               <p className="border-b border-border bg-brand/12 px-4 py-1 text-center text-caption font-medium text-fg-secondary">
                 Demo with sample data. Changes reset every night.

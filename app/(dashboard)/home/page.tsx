@@ -22,6 +22,7 @@ import { formatMonthShort, formatMonthYear } from "@/lib/formatting";
 import { formatMoney, formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { BackupReminder } from "@/components/profile/backup-reminder";
+import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -43,6 +44,9 @@ export default function HomePage({ searchParams }: PageProps<"/home">) {
       </Suspense>
       <Suspense fallback={null}>
         <BackupReminder />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WelcomeGate />
       </Suspense>
       <Suspense fallback={<KpiSkeleton count={3} />}>
         <Summary searchParams={searchParams} />

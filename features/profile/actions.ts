@@ -57,3 +57,11 @@ export async function removeAvatar(): Promise<ActionResult> {
   refresh();
   return { ok: true };
 }
+
+/** The first-visit welcome was closed: don't show it again on any device. */
+export async function markIntroSeen(): Promise<void> {
+  if (isDemo) return; // Demo visitors share one account; their browser remembers instead.
+  const { supabase, userId } = await requireUser();
+  const { error } = await supabase.from("profiles").update({ intro_seen_at: new Date().toISOString() }).eq("id", userId);
+  if (error) console.error("[profile] couldn't record the welcome as seen", error.message);
+}

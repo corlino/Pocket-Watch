@@ -446,6 +446,19 @@
     overflow-x: clip;
   }
   /*
+   * While a sheet is open, Radix locks scrolling with `overflow: hidden` on
+   * <body>. Because <html> clips overflow, that turns <body> into its own
+   * scroll box and the sticky header loses its place (it jumps off screen).
+   * Lock the page at the root instead and only clip <body>, so the header
+   * stays pinned behind the sheet.
+   */
+  html:has(> body[data-scroll-locked]) {
+    overflow: hidden;
+  }
+  html body[data-scroll-locked] {
+    overflow: clip !important;
+  }
+  /*
    * iOS Safari gives native date/month fields an intrinsic minimum width and
    * ignores width:100% unless native appearance is off, so they overflowed
    * their container. Also left-align the value (iOS centres it) and keep the

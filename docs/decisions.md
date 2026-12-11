@@ -209,3 +209,7 @@ Phase 3 opens Pocket Watch to other people. Everyone, the owner included, has an
 - **Also in Phase 3:** rotating login line (random per request), home-screen install guide (iPhone and Android, with a one-tap Install button where Chrome offers it), swipe-down to close sheets on phones, tappable months on the Monthly Trends chart, Australian dollar, and a little more space above the pinned header.
 
 **Go-live order (Prod):** push the migration, deploy the code with the Turnstile site key set in Vercel, *then* turn on CAPTCHA and "Allow new users to sign up" in Supabase. Turning CAPTCHA on before the new code is live would block sign-in.
+
+## Welcome introduction (2026-12-11)
+
+A whimsical first-visit welcome in the voice of an eccentric sweet-factory owner (original wording, under 100 words): a silly opener, how to use the app, then the insights available. It opens on Home until the person taps "Let's go!" or closes it; `profiles.intro_seen_at` records that, so it shows once per account on any device. Accounts that existed before this change are marked as seen. In the demo, where everyone shares one account, the browser remembers instead (localStorage). Also fixed: opening any sheet no longer pushes the pinned header off screen (`globals.css`, scroll lock moved to the root), and the header sits 1.25rem below the safe area to clear Safari's frosted top edge.

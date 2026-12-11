@@ -139,6 +139,7 @@ export type Database = {
           avatar_path: string | null
           display_name: string
           id: string
+          intro_seen_at: string | null
           notifications_seen_at: string
           updated_at: string
         }
@@ -147,6 +148,7 @@ export type Database = {
           avatar_path?: string | null
           display_name?: string
           id: string
+          intro_seen_at?: string | null
           notifications_seen_at?: string
           updated_at?: string
         }
@@ -155,6 +157,7 @@ export type Database = {
           avatar_path?: string | null
           display_name?: string
           id?: string
+          intro_seen_at?: string | null
           notifications_seen_at?: string
           updated_at?: string
         }

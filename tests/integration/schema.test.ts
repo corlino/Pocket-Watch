@@ -504,3 +504,14 @@ describe("API relationships", () => {
     ]);
   });
 });
+
+describe("welcome introduction", () => {
+  it("starts unseen for a new account, and the owner can mark it seen", async () => {
+    await db.query(`insert into auth.users (id, email) values ($1, 'new@example.test')`, [INTRUDER]);
+    const before = await db.query<{ seen: string | null }>(`select intro_seen_at as seen from public.profiles where id = $1`, [INTRUDER]);
+    expect(before.rows[0].seen).toBeNull();
+    await asOwner(() => db.query(`update public.profiles set intro_seen_at = now()`), INTRUDER);
+    const after = await db.query<{ seen: string | null }>(`select intro_seen_at as seen from public.profiles where id = $1`, [INTRUDER]);
+    expect(after.rows[0].seen).not.toBeNull();
+  });
+});

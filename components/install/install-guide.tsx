@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, Download, EllipsisVertical, Info, MoreHorizontal, Smartphone, SquarePlus, Share } from "lucide-react";
+import { AlignLeft, CheckCircle2, Download, EllipsisVertical, Info, Smartphone, SquarePlus, Share } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -96,17 +96,28 @@ function IphoneSteps() {
         steps={[
           { icon: Smartphone, text: <>Open Pocket Watch in <strong>Safari</strong>.</> },
           {
-            icon: Share,
+            icon: AlignLeft,
             text: (
               <>
-                Tap the <strong>Share</strong> button. If you don&apos;t see it, tap <Kbd icon={MoreHorizontal} label="More" /> first.
+                Tap the <Kbd icon={AlignLeft} label="Menu" /> button beside the address bar.
               </>
             ),
           },
-          { icon: SquarePlus, text: <>Scroll down and tap <strong>Add to Home Screen</strong>.</> },
+          { icon: Share, text: <>Tap <strong>Share</strong>.</> },
+          {
+            icon: SquarePlus,
+            text: (
+              <>
+                Tap <strong>Add to Home Screen</strong>. If you don&apos;t see it, tap <strong>More</strong> or scroll down.
+              </>
+            ),
+          },
           { icon: CheckCircle2, text: <>Leave <strong>Open as Web App</strong> on, then tap <strong>Add</strong>.</> },
         ]}
       />
+      <Note>
+        Older iPhone? Tap the <Kbd icon={Share} label="Share" /> button at the bottom of Safari, then <strong>Add to Home Screen</strong>.
+      </Note>
       <Note>
         Using Chrome on iPhone? Tap <Kbd icon={Share} label="Share" /> in the address bar, then <strong>Add to Home Screen</strong>.
       </Note>

@@ -194,3 +194,18 @@ A second Vercel project deploys the same code with `DEMO_MODE=true`, pointed at 
 - **Sample data:** `features/demo/sample-data.ts` builds a valid backup covering the 12 months up to today (fixed seed, so the same story every night). `/api/cron/reset-demo` (00:00 UTC-8, `0 8 * * *`) loads it through `restore_backup` as the demo user. The route returns 404 when `DEMO_MODE` is off.
 - **Demo project environment variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ADMIN_AUTH_EMAIL` (all from `.env.local` / Dev), a new `CRON_SECRET`, `APP_TIME_ZONE`, and `DEMO_MODE=true`.
 - **Local preview:** the `pocket-watch-demo` launch config runs `next dev` on port 3001 with `DEMO_MODE=true`.
+
+## Public launch (2026-12-10)
+
+Phase 3 opens Pocket Watch to other people. Everyone, the owner included, has an ordinary account; there is no admin screen. The owner manages users in the Supabase dashboard.
+
+- **Accounts.** Sign up with name, email, password and the password retyped. No email verification ("Confirm email" stays off), so a new account is signed in straight away. No forgot-password flow yet (it needs an email provider and a domain); the sign-up screen tells people to use a password manager. New passwords need 10+ characters with upper-case, lower-case and a number (`lib/auth/password.ts`); existing passwords keep working.
+- **Account cap.** `private.app_settings.max_accounts` (100 at launch). A `before insert` trigger on `auth.users` refuses new accounts at the cap, under an advisory lock so two sign-ups can't take the last place. `public.signups_open()` lets the sign-up screen say "full" up front. Deleting an account frees a place. Raise the cap by editing that row in the Supabase table editor (schema `private`).
+- **Isolation.** Row Level Security already limited every table to its owner. The launch migration adds `(id, owner_id)` foreign keys so a transaction, schedule or budget can never reference another account's category or schedule, even with a known id. The recurring job's log is service-role only.
+- **Bot check.** Cloudflare Turnstile (free) on sign in, sign up, change password and delete account. The site key is `NEXT_PUBLIC_TURNSTILE_SITE_KEY`; the secret lives in Supabase (Attack Protection > CAPTCHA), which verifies the token on every password sign-in and sign-up. Without a site key (local, demo) no widget is shown.
+- **Delete account.** Password plus typing DELETE. The server removes the profile photo, then deletes the auth user; every row is removed by `ON DELETE CASCADE`.
+- **Backups.** Supabase's free plan has no backups, so the app asks people to download one monthly: `preferences.last_backup_at` is stamped by `/api/backup`, and Home shows a reminder 30 days after the last backup (or after sign-up). A backup restores into a brand-new account after the old one is deleted (tested).
+- **Privacy.** `/privacy` is public (allowed in `proxy.ts`), linked from the login screen, the sign-up form and Account Settings. Contact: "reach out to Colin for help".
+- **Also in Phase 3:** rotating login line (random per request), home-screen install guide (iPhone and Android, with a one-tap Install button where Chrome offers it), swipe-down to close sheets on phones, tappable months on the Monthly Trends chart, Australian dollar, and a little more space above the pinned header.
+
+**Go-live order (Prod):** push the migration, deploy the code with the Turnstile site key set in Vercel, *then* turn on CAPTCHA and "Allow new users to sign up" in Supabase. Turning CAPTCHA on before the new code is live would block sign-in.

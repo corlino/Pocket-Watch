@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DatabaseBackup, Globe, LogOut, Palette, Repeat, ShieldCheck, Shapes, UserRound } from "lucide-react";
+import { DatabaseBackup, FileLock2, Globe, LogOut, Palette, Repeat, ShieldCheck, Shapes, Trash2, UserRound } from "lucide-react";
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { ProfileMenuItem, ProfileSection } from "@/components/profile/profile-menu-item";
@@ -9,6 +10,8 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { isDemo } from "@/lib/demo";
 import { logout } from "@/features/auth/actions";
 import { getProfile } from "@/features/transactions/queries";
+import { requireUser } from "@/lib/auth/dal";
+import { InstallGuideMenuItem } from "@/components/install/install-guide";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -38,18 +41,33 @@ export default function ProfilePage() {
         <ProfileMenuItem href="/profile/regional" icon={Globe} title="Regional" description="Currency, date and number format" />
       </ProfileSection>
 
+      <ProfileSection title="App">
+        <InstallGuideMenuItem />
+        <ProfileMenuItem href="/privacy" icon={FileLock2} title="Privacy Policy" description="What Pocket Watch stores and how it's protected" />
+      </ProfileSection>
+
       <form action={logout}>
         <Button type="submit" variant="destructive-solid" size="lg" block>
           <LogOut aria-hidden />
           Sign Out
         </Button>
       </form>
+
+      {!isDemo && (
+        <Link
+          href="/profile/delete-account"
+          className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-body font-medium text-expense hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <Trash2 className="size-4" aria-hidden />
+          Delete account
+        </Link>
+      )}
     </div>
   );
 }
 
 async function ProfileHeader() {
-  const { displayName, avatarUrl } = await getProfile();
+  const [{ displayName, avatarUrl }, { email }] = await Promise.all([getProfile(), requireUser()]);
   return (
     <div className="flex flex-col items-center gap-2 py-2 text-center">
       {isDemo ? (
@@ -59,7 +77,7 @@ async function ProfileHeader() {
       )}
       <div>
         <p className="text-h3 font-semibold text-fg">{displayName}</p>
-        <p className="text-caption text-fg-muted">{isDemo ? "Demo account" : "Pocket Watch administrator"}</p>
+        <p className="text-caption text-fg-muted">{isDemo ? "Demo account" : email}</p>
       </div>
     </div>
   );

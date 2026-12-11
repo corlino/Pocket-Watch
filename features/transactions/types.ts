@@ -41,7 +41,7 @@ export type TransactionWithCategory = {
 };
 
 export type DisplayPrefs = {
-  currency: "CAD" | "USD" | "EUR" | "GBP";
+  currency: "CAD" | "USD" | "AUD" | "EUR" | "GBP";
   dateFormat: "MM/DD/YYYY" | "DD/MM/YYYY" | "YYYY-MM-DD";
   numberFormat: "comma-dot" | "space-comma" | "dot-comma";
 };

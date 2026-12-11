@@ -33,8 +33,8 @@ const STUB = `
 
 let db: PGlite;
 
-async function asOwner<T>(fn: () => Promise<T>): Promise<T> {
-  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${OWNER}', false);`);
+async function asOwner<T>(fn: () => Promise<T>, uid = OWNER): Promise<T> {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${uid}', false);`);
   try {
     return await fn();
   } finally {
@@ -113,6 +113,17 @@ describe("restore_backup", () => {
     await expect(asOwner(() => db.query(`select public.restore_backup($1::jsonb)`, [JSON.stringify(backup)]))).rejects.toThrow();
     const countAfter = (await db.query<{ n: number }>(`select count(*)::int as n from public.transactions`)).rows[0].n;
     expect(countAfter).toBe(countBefore);
+  });
+
+  it("restores into a brand-new account after the old one is deleted", async () => {
+    const backup = await exportBackup();
+    await db.query(`delete from auth.users where id = $1`, [OWNER]);
+    const NEW = "00000000-0000-4000-8000-0000000000aa";
+    await db.query(`insert into auth.users (id) values ($1)`, [NEW]);
+    const counts = await asOwner(async () => (await db.query<{ r: Record<string, number> }>(`select public.restore_backup($1::jsonb) as r`, [JSON.stringify(backup)])).rows[0].r, NEW);
+    expect(counts).toEqual({ categories: 19, recurring_schedules: 1, transactions: 4, budgets: 2 });
+    const r = await db.query<{ n: number }>(`select count(*)::int as n from public.transactions where owner_id = $1`, [NEW]);
+    expect(r.rows[0].n).toBe(4);
   });
 
   it("rejects other formats and anonymous callers", async () => {

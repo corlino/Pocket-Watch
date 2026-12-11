@@ -52,7 +52,7 @@ export function sumMoney(values: Iterable<string | Decimal>): Decimal {
 // Display formatting
 // ---------------------------------------------------------------------------
 
-export const CURRENCIES = ["CAD", "USD", "EUR", "GBP"] as const;
+export const CURRENCIES = ["CAD", "USD", "AUD", "EUR", "GBP"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
 export const NUMBER_FORMATS = ["comma-dot", "space-comma", "dot-comma"] as const;
@@ -64,7 +64,7 @@ export const NUMBER_FORMAT_LABELS: Record<NumberFormat, string> = {
   "dot-comma": "1.234,56",
 };
 
-const SYMBOLS: Record<Currency, string> = { CAD: "$", USD: "$", EUR: "€", GBP: "£" };
+const SYMBOLS: Record<Currency, string> = { CAD: "$", USD: "$", AUD: "$", EUR: "€", GBP: "£" };
 
 export function currencySymbol(currency: Currency): string {
   return SYMBOLS[currency];

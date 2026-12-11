@@ -1,3 +1,4 @@
+import * as React from "react";
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,36 @@ export function ProfileMenuItem({
     >
       {content}
     </Link>
+  );
+}
+
+/** P-02 as a button (opens a sheet instead of navigating). Forwards props so it works as a Radix trigger. */
+export function ProfileMenuButton({
+  icon: Icon,
+  title,
+  description,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "title"> & { icon: LucideIcon; title: string; description: string }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        "flex min-h-16 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-left",
+        "transition-colors duration-(--duration-card) hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+        className,
+      )}
+    >
+      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-secondary text-fg-secondary">
+        <Icon className="size-5" strokeWidth={1.9} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-body font-medium text-fg">{title}</span>
+        <span className="block truncate text-caption text-fg-muted">{description}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-fg-muted" aria-hidden />
+    </button>
   );
 }
 

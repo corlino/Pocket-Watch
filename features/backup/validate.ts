@@ -80,7 +80,7 @@ export const backupSchema = z.object({
     profile: z.object({ display_name: z.string().min(1).max(50) }).partial().nullable().optional(),
     preferences: z
       .object({
-        currency_display: z.enum(["CAD", "USD", "EUR", "GBP"]),
+        currency_display: z.enum(["CAD", "USD", "AUD", "EUR", "GBP"]),
         date_format: z.enum(["MM/DD/YYYY", "DD/MM/YYYY", "YYYY-MM-DD"]),
         number_format: z.enum(["comma-dot", "space-comma", "dot-comma"]),
         appearance: z.enum(APPEARANCES),

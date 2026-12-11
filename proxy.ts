@@ -6,9 +6,12 @@ import { ACTIVITY_COOKIE, HOME_PATH, LOGIN_PATH, activityCookieOptions } from "@
  * Runs before every app request:
  * 1. Refreshes the Supabase session cookie when needed.
  * 2. Signs out after 7 days of inactivity.
- * 3. Optimistically redirects signed-out visitors to /login (real
- *    enforcement happens in lib/auth/dal.ts and database RLS).
+ * 3. Optimistically redirects signed-out visitors to /login, except on
+ *    public pages such as /privacy (real enforcement happens in
+ *    lib/auth/dal.ts and database RLS).
  */
+const PUBLIC_PATHS = new Set(["/privacy"]);
+
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -41,6 +44,8 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isLogin = path === LOGIN_PATH;
+  // Readable whether or not someone is signed in.
+  const isPublic = PUBLIC_PATHS.has(path);
 
   const redirectTo = (target: string) => {
     const url = request.nextUrl.clone();
@@ -51,7 +56,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  if (!signedIn && !isLogin) return redirectTo(LOGIN_PATH);
+  if (!signedIn && !isLogin && !isPublic) return redirectTo(LOGIN_PATH);
   if (signedIn && (isLogin || path === "/")) {
     const r = redirectTo(HOME_PATH);
     r.cookies.set(ACTIVITY_COOKIE, "1", activityCookieOptions);

@@ -7,8 +7,10 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { changePassword, type ChangePasswordState } from "@/features/auth/actions";
 import { PASSWORD_MIN } from "@/lib/auth/password";
+import { Turnstile } from "@/components/auth/turnstile";
+import { keepValuesSubmit } from "@/hooks/use-keep-values-submit";
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState<ChangePasswordState, FormData>(changePassword, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -26,8 +28,8 @@ export function ChangePasswordForm() {
   const errors = state && !state.ok ? state.fieldErrors ?? {} : {};
 
   return (
-    <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
-      <input type="text" name="username" autoComplete="username" value="Pocket Watch" readOnly hidden />
+    <form ref={formRef} action={action} onSubmit={keepValuesSubmit(action)} noValidate className="flex flex-col gap-4">
+      <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       <Field label="Current password" id="current" error={errors.current}>
         <Input name="current" type="password" autoComplete="current-password" required />
       </Field>
@@ -42,6 +44,7 @@ export function ChangePasswordForm() {
       <Field label="Confirm new password" id="confirm" error={errors.confirm}>
         <Input name="confirm" type="password" autoComplete="new-password" required />
       </Field>
+      <Turnstile key={JSON.stringify(state)} action="change_password" />
       <Button type="submit" size="lg" loading={pending} className="md:self-start">
         Change Password
       </Button>

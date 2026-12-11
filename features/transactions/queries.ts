@@ -106,7 +106,7 @@ export const getProfile = cache(async () => {
   const { supabase, userId } = await requireUser();
   const { data } = await supabase.from("profiles").select("display_name, notifications_seen_at, avatar_path").eq("id", userId).maybeSingle();
   return {
-    displayName: data?.display_name ?? "Colin",
+    displayName: data?.display_name ?? "Friend",
     notificationsSeenAt: data?.notifications_seen_at ?? null,
     avatarUrl: avatarUrl(data?.avatar_path ?? null),
   };

@@ -1,8 +1,9 @@
 /**
- * Password policy (docs/decisions.md): at least 6 characters with upper-case,
- * lower-case and a number. Mirrored in scripts/admin-account.mts.
+ * Password policy for new passwords (docs/decisions.md "Public launch"): at
+ * least 10 characters with upper-case, lower-case and a number. Existing
+ * passwords keep working; this applies when one is created or changed.
  */
-export const PASSWORD_MIN = 6;
+export const PASSWORD_MIN = 10;
 
 export function passwordProblem(pw: string): string | null {
   if (pw.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;

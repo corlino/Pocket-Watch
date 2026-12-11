@@ -104,6 +104,7 @@ export type Database = {
           currency_display: string
           date_format: string
           id: string
+          last_backup_at: string | null
           number_format: string
           owner_id: string
           updated_at: string
@@ -114,6 +115,7 @@ export type Database = {
           currency_display?: string
           date_format?: string
           id?: string
+          last_backup_at?: string | null
           number_format?: string
           owner_id?: string
           updated_at?: string
@@ -124,6 +126,7 @@ export type Database = {
           currency_display?: string
           date_format?: string
           id?: string
+          last_backup_at?: string | null
           number_format?: string
           owner_id?: string
           updated_at?: string
@@ -344,6 +347,7 @@ export type Database = {
         }[]
       }
       restore_backup: { Args: { p_backup: Json }; Returns: Json }
+      signups_open: { Args: never; Returns: boolean }
     }
     Enums: {
       appearance: "dark" | "light" | "system" | "dark-red" | "dark-purple" | "yellow"

@@ -7,6 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RestoreBackup } from "@/components/profile/restore-backup";
 import { getDisplayPrefs } from "@/features/transactions/queries";
+import { getBackupStatus } from "@/features/backup/reminder";
+import { formatDate } from "@/lib/formatting";
+import { todayInTimeZone } from "@/lib/dates/date-only";
+import { serverEnv } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Data & Backup" };
 
@@ -40,6 +44,9 @@ export default function DataPage() {
             Everything — transactions, categories, recurring schedules, budgets and preferences — in one JSON file you can restore later.
           </p>
         </div>
+        <Suspense fallback={<p className="h-5" />}>
+          <LastBackup />
+        </Suspense>
         <Button asChild size="lg" className="md:self-start">
           <a href="/api/backup" download>
             <Download aria-hidden />
@@ -64,10 +71,10 @@ export default function DataPage() {
       <Card variant="flat" className="flex gap-3 text-caption text-fg-secondary">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
         <div>
-          <p className="font-medium text-fg">Keep your own copies</p>
+          <p className="font-medium text-fg">Back up every month</p>
           <p className="mt-1">
-            The free database plan doesn&apos;t include automatic backups. Download a backup regularly and store it somewhere safe — the file
-            contains your full financial history, so treat it like a bank statement.
+            Pocket Watch doesn&apos;t keep automatic backups, so we recommend downloading a full backup once a month and storing it somewhere
+            safe. The file contains your full financial history, so treat it like a bank statement.
           </p>
         </div>
       </Card>
@@ -78,4 +85,15 @@ export default function DataPage() {
 async function Restore() {
   const { dateFormat } = await getDisplayPrefs();
   return <RestoreBackup dateFormat={dateFormat} />;
+}
+
+async function LastBackup() {
+  const [{ lastBackupAt, due }, { dateFormat }] = await Promise.all([getBackupStatus(), getDisplayPrefs()]);
+  const when = lastBackupAt ? formatDate(todayInTimeZone(serverEnv.appTimeZone, new Date(lastBackupAt)), dateFormat) : null;
+  return (
+    <p className={due ? "text-caption font-medium text-warning" : "text-caption text-fg-muted"}>
+      {when ? `Last backup: ${when}` : "You haven't downloaded a backup yet."}
+      {due && " A new one is due."}
+    </p>
+  );
 }

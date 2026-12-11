@@ -27,6 +27,7 @@ export function SheetContent({
   description?: React.ReactNode;
   size?: "sm" | "md";
 }) {
+  const { contentRef, closeRef, handlers: dragHandlers } = useSwipeToClose();
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
@@ -59,9 +60,13 @@ export function SheetContent({
           if (content && !content.contains(document.activeElement)) content.focus({ preventScroll: true });
         }}
         {...props}
+        ref={contentRef}
       >
-        <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden" />
-        <header className="flex items-start justify-between gap-3 px-4 pt-3 pb-2 md:px-6 md:pt-5">
+        {/* Grab zone: the handle and header follow a finger dragged down
+            (phones only); a long pull or a quick flick closes the sheet. */}
+        <div {...dragHandlers} className="shrink-0 touch-none select-none md:touch-auto md:select-auto">
+          <div aria-hidden className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong md:hidden" />
+          <header className="flex items-start justify-between gap-3 px-4 pt-3 pb-2 md:px-6 md:pt-5">
           <div className="min-w-0">
             <DialogPrimitive.Title className="text-h3 font-semibold">{title}</DialogPrimitive.Title>
             {description ? (
@@ -71,14 +76,74 @@ export function SheetContent({
             )}
           </div>
           <DialogPrimitive.Close
+            ref={closeRef}
             className="-mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"
             aria-label="Close"
           >
             <X className="size-5" aria-hidden />
           </DialogPrimitive.Close>
-        </header>
+          </header>
+        </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-6 md:pb-6">{children}</div>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
+}
+
+/** Distance (px) or flick speed (px/ms) past which a downward drag closes the sheet. */
+const CLOSE_DISTANCE = 110;
+const CLOSE_VELOCITY = 0.6;
+
+/**
+ * Swipe-down-to-close for the mobile bottom sheet. Moves the sheet with the
+ * finger via an inline transform (no re-renders); on release it either
+ * springs back or presses the sheet's own Close button, so Radix runs its
+ * normal close (exit animation, focus return, onOpenChange).
+ */
+function useSwipeToClose() {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const start = React.useRef<{ y: number; t: number; id: number } | null>(null);
+  const last = React.useRef<{ y: number; t: number }>({ y: 0, t: 0 });
+
+  const setOffset = (dy: number, animate: boolean) => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.transition = animate ? "transform 200ms var(--ease-out, ease-out)" : "none";
+    el.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
+  };
+
+  const handlers = {
+    onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+      if (e.button !== 0 || !window.matchMedia("(max-width: 767px)").matches) return;
+      if ((e.target as HTMLElement).closest("button, a, input, select, textarea")) return;
+      start.current = { y: e.clientY, t: e.timeStamp, id: e.pointerId };
+      last.current = { y: e.clientY, t: e.timeStamp };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+      if (!start.current || e.pointerId !== start.current.id) return;
+      last.current = { y: e.clientY, t: e.timeStamp };
+      setOffset(Math.max(0, e.clientY - start.current.y), false);
+    },
+    onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
+      const s = start.current;
+      if (!s || e.pointerId !== s.id) return;
+      start.current = null;
+      const dy = Math.max(0, e.clientY - s.y);
+      const velocity = dy / Math.max(e.timeStamp - s.t, 1);
+      if (dy > CLOSE_DISTANCE || (dy > 24 && velocity > CLOSE_VELOCITY)) {
+        // Keep the current offset; the exit animation continues from here.
+        closeRef.current?.click();
+      } else {
+        setOffset(0, true);
+      }
+    },
+    onPointerCancel() {
+      start.current = null;
+      setOffset(0, true);
+    },
+  };
+
+  return { contentRef, closeRef, handlers };
 }

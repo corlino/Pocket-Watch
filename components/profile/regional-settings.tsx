@@ -14,6 +14,7 @@ import type { IsoDate } from "@/lib/dates/date-only";
 const CURRENCY_NAMES: Record<Currency, string> = {
   CAD: "Canadian dollar (CAD, $)",
   USD: "US dollar (USD, $)",
+  AUD: "Australian dollar (AUD, $)",
   EUR: "Euro (EUR, €)",
   GBP: "British pound (GBP, £)",
 };

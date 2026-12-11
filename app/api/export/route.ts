@@ -5,7 +5,7 @@ import { serverEnv } from "@/lib/env";
 import { isIsoDate, todayInTimeZone } from "@/lib/dates/date-only";
 
 /**
- * Download transactions as CSV (FR-PRO-007). Authenticated administrator
+ * Download transactions as CSV (FR-PRO-007). Signed-in account
  * only. Optional ?from=YYYY-MM-DD&to=YYYY-MM-DD limits the date range.
  */
 export async function GET(request: NextRequest) {

@@ -118,9 +118,9 @@ beforeEach(async () => {
 });
 
 describe("bootstrap", () => {
-  it("creates profile, preferences and the PRD default categories for the admin", async () => {
+  it("creates profile, preferences and the PRD default categories for a new account", async () => {
     const profile = await db.query<{ display_name: string }>(`select display_name from public.profiles`);
-    expect(profile.rows[0].display_name).toBe("Colin");
+    expect(profile.rows[0].display_name).toBe("Friend");
     const prefs = await db.query<{ currency_display: string; date_format: string }>(
       `select currency_display, date_format from public.preferences`,
     );
@@ -390,5 +390,93 @@ describe("recurring transactions", () => {
     await processAsService("2026-11-19");
     const r = await db.query<{ n: number }>(`select count(*)::int as n from public.recurring_processing_runs where finished_at is not null`);
     expect(r.rows[0].n).toBe(1);
+  });
+});
+
+describe("public launch: many accounts", () => {
+  const addUser = (id: string) => db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, `${id}@example.test`]);
+
+  it("gives each new account its own profile, preferences and categories", async () => {
+    await addUser(INTRUDER);
+    const r = await asOwner(() => db.query<{ n: number }>(`select count(*)::int as n from public.categories`), INTRUDER);
+    expect(r.rows[0].n).toBe(19);
+  });
+
+  it("refuses a reference to another account's category or schedule", async () => {
+    await addUser(INTRUDER);
+    const ownersHousing = await categoryId("Housing");
+    const schedule = await createSchedule({ category: "Housing", interval: "monthly", start: "2026-11-01", today: "2026-11-19" });
+    await expect(
+      asOwner(
+        () =>
+          db.query(
+            `insert into public.transactions (transaction_type, category_id, amount, transaction_date) values ('expense', $1, 10, '2026-11-19')`,
+            [ownersHousing],
+          ),
+        INTRUDER,
+      ),
+    ).rejects.toThrow(/foreign key|violates/);
+    const theirHousing = await db.query<{ id: string }>(`select id from public.categories where owner_id = $1 and name = 'Housing'`, [INTRUDER]);
+    await expect(
+      asOwner(
+        () =>
+          db.query(
+            `insert into public.transactions (transaction_type, category_id, amount, transaction_date, recurring_schedule_id, scheduled_for, source)
+             values ('expense', $1, 10, '2026-11-19', $2, '2026-12-01', 'recurring')`,
+            [theirHousing.rows[0].id, schedule],
+          ),
+        INTRUDER,
+      ),
+    ).rejects.toThrow(/foreign key|violates/);
+    await expect(
+      asOwner(
+        () =>
+          db.query(`insert into public.budgets (category_id, allocated_amount, period_type, period_identifier) values ($1, 100, 'monthly', '2026-11')`, [
+            ownersHousing,
+          ]),
+        INTRUDER,
+      ),
+    ).rejects.toThrow(/foreign key|violates/);
+  });
+
+  it("removes everything an account owns when it is deleted", async () => {
+    await createSchedule({ category: "Housing", interval: "monthly", start: "2026-11-01", today: "2026-11-19" });
+    await db.query(`delete from auth.users where id = $1`, [OWNER]);
+    for (const t of ["profiles", "preferences", "categories", "recurring_schedules", "transactions", "budgets"]) {
+      const r = await db.query<{ n: number }>(`select count(*)::int as n from public.${t}`);
+      expect(r.rows[0].n, t).toBe(0);
+    }
+  });
+
+  it("stops new accounts at the cap and reopens when one is deleted", async () => {
+    await db.query(`update private.app_settings set max_accounts = 2`);
+    const open = async () => (await db.query<{ open: boolean }>(`select public.signups_open() as open`)).rows[0].open;
+    expect(await open()).toBe(true);
+    await addUser(INTRUDER);
+    expect(await open()).toBe(false);
+    await expect(addUser("00000000-0000-4000-8000-000000000003")).rejects.toThrow(/full/);
+    await db.query(`delete from auth.users where id = $1`, [INTRUDER]);
+    expect(await open()).toBe(true);
+  });
+
+  it("lets anonymous visitors ask whether sign-ups are open, and nothing more", async () => {
+    await db.exec(`set role anon;`);
+    try {
+      const r = await db.query<{ open: boolean }>(`select public.signups_open() as open`);
+      expect(r.rows[0].open).toBe(true);
+      await expect(db.query(`select * from private.app_settings`)).rejects.toThrow(/permission denied/);
+    } finally {
+      await db.exec(`reset role;`);
+    }
+  });
+
+  it("hides the daily job's log from users", async () => {
+    await expect(asOwner(() => db.query(`select * from public.recurring_processing_runs`))).rejects.toThrow(/permission denied/);
+  });
+
+  it("accepts the Australian dollar and records backup dates", async () => {
+    await asOwner(() => db.query(`update public.preferences set currency_display = 'AUD', last_backup_at = now()`));
+    const r = await db.query<{ c: string }>(`select currency_display as c from public.preferences`);
+    expect(r.rows[0].c).toBe("AUD");
   });
 });

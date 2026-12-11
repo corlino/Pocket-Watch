@@ -23,7 +23,8 @@ export function niceDomainTicks(min: number, max: number): number[] {
 /**
  * FR-AN-004 Monthly financial trends: 2px lines with ≥8px markers, one axis,
  * zero reference line (net can go negative). Legend always present; the
- * last point of each series is direct-labelled in the legend with its value.
+ * legend shows each series' value for the selected month (tap a month to
+ * select it; the latest month by default), so phones need no hover.
  */
 export function TrendChart({
   data,
@@ -47,30 +48,63 @@ export function TrendChart({
   const chartData = data.map((d) => ({ ...d, ...Object.fromEntries(series.map((s) => [`${s.key}N`, Number(d[s.key] ?? 0)])) }));
   const values = chartData.flatMap((d) => series.map((s) => Number((d as Record<string, unknown>)[`${s.key}N`])));
   const ticks = niceDomainTicks(Math.min(...values), Math.max(...values));
-  const last = data[data.length - 1];
+  const [focusMonth, setFocusMonth] = React.useState<string | undefined>(undefined);
+  const focus = data.find((d) => d.month === focusMonth) ?? data[data.length - 1];
   const summaryId = React.useId();
 
   return (
     <div className="flex flex-col gap-3">
-      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Legend">
+      <p className="-mb-1 text-caption font-medium text-fg-secondary" aria-live="polite">
+        {focus?.longLabel}
+      </p>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Legend and figures">
         {series.map((s) => (
           <li key={s.key} className="flex items-center gap-1.5 text-caption text-fg-secondary">
             <svg aria-hidden width="16" height="4" className="shrink-0">
               <line x1="1" y1="2" x2="15" y2="2" stroke={s.color} strokeWidth="2" strokeLinecap="round" strokeDasharray={s.dashed ? "3 3" : undefined} />
             </svg>
             {s.name}
-            {last && <span className="money font-medium text-fg">{fmt(last[s.key] ?? "0")}</span>}
+            {focus && <span className="money font-medium text-fg">{fmt(focus[s.key] ?? "0")}</span>}
           </li>
         ))}
       </ul>
       <figure className="m-0" aria-describedby={summaryId}>
-        <div className="h-52 md:h-64" aria-hidden>
+        {/* A tap anywhere selects the nearest month; the figures above show it.
+            Points sit at even steps from the plot's left edge to its right
+            edge, so the month comes from where the tap lands. */}
+        <div
+          className="h-52 cursor-pointer md:h-64 [&_*:focus]:outline-none"
+          aria-hidden
+          onClick={(e) => {
+            const plot = e.currentTarget.querySelector(".recharts-cartesian-grid")?.getBoundingClientRect();
+            if (!plot || plot.width <= 0 || chartData.length === 0) return;
+            const steps = Math.max(chartData.length - 1, 1);
+            const i = Math.round(((e.clientX - plot.left) / plot.width) * steps);
+            const point = chartData[Math.min(Math.max(i, 0), chartData.length - 1)];
+            if (point) setFocusMonth(point.month);
+          }}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 8, right: 12, bottom: 0, left: -6 }} accessibilityLayer={false}>
               <CartesianGrid vertical={false} stroke="var(--pw-border)" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} interval={data.length > 8 ? "preserveStartEnd" : 0} minTickGap={4} tick={{ fontSize: 12, fill: "var(--pw-text-muted)" }} />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                interval={data.length > 8 ? "preserveStartEnd" : 0}
+                minTickGap={4}
+                tick={({ x, y, payload, index }) => {
+                  const isFocus = chartData[index]?.month === focus?.month;
+                  return (
+                    <text x={x} y={Number(y) + 13} textAnchor="middle" fontSize={12} fill={isFocus ? "var(--pw-text-primary)" : "var(--pw-text-muted)"} fontWeight={isFocus ? 600 : 400}>
+                      {payload.value}
+                    </text>
+                  );
+                }}
+              />
               <YAxis tickLine={false} axisLine={false} width={44} ticks={ticks} domain={[ticks[0], ticks[ticks.length - 1]]} interval={0} tick={{ fontSize: 11, fill: "var(--pw-text-muted)" }} tickFormatter={compact} />
               <ReferenceLine y={0} stroke="var(--pw-border-strong)" />
+              {focus && <ReferenceLine x={focus.label} stroke="var(--pw-border-strong)" strokeDasharray="3 3" />}
               {canHover && (
                 <Tooltip
                   cursor={{ stroke: "var(--pw-border-strong)" }}
@@ -103,7 +137,20 @@ export function TrendChart({
                   stroke={s.color}
                   strokeWidth={2}
                   strokeDasharray={s.dashed ? "5 4" : undefined}
-                  dot={{ r: 4, fill: s.color, stroke: "var(--pw-surface)", strokeWidth: 2 }}
+                  dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                    const isFocus = chartData[props.index ?? -1]?.month === focus?.month;
+                    return (
+                      <circle
+                        key={`${s.key}-${props.index}`}
+                        cx={props.cx}
+                        cy={props.cy}
+                        r={isFocus ? 5.5 : 4}
+                        fill={s.color}
+                        stroke="var(--pw-surface)"
+                        strokeWidth={2}
+                      />
+                    );
+                  }}
                   activeDot={{ r: 5, stroke: "var(--pw-surface)", strokeWidth: 2 }}
                   isAnimationActive={false}
                 />

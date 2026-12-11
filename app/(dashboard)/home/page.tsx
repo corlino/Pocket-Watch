@@ -21,6 +21,7 @@ import { appToday } from "@/lib/dates/today";
 import { formatMonthShort, formatMonthYear } from "@/lib/formatting";
 import { formatMoney, formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { BackupReminder } from "@/components/profile/backup-reminder";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -39,6 +40,9 @@ export default function HomePage({ searchParams }: PageProps<"/home">) {
     <div className="flex flex-col gap-6 md:gap-8">
       <Suspense fallback={<div className="h-11" />}>
         <Header searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <BackupReminder />
       </Suspense>
       <Suspense fallback={<KpiSkeleton count={3} />}>
         <Summary searchParams={searchParams} />

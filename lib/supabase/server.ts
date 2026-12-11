@@ -6,7 +6,7 @@ import { publicEnv } from "@/lib/env";
 
 /**
  * Supabase client for Server Components, Server Actions and Route Handlers.
- * Acts as the signed-in administrator, so Row Level Security applies.
+ * Acts as the signed-in person, so Row Level Security applies.
  */
 export async function createClient() {
   const cookieStore = await cookies();

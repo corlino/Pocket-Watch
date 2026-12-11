@@ -18,7 +18,6 @@ export default function EditProfilePage() {
           <Form />
         </Suspense>
       </Card>
-      <p className="px-1 text-caption text-fg-muted">The login greeting stays “Hello Colin, password please.” as specified.</p>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import type { Database } from "@/types/database";
 
 /**
  * Full-data JSON export (PRD FR-PRO-008, TAD §14.1). Runs as the signed-in
- * administrator, so RLS applies. Money is exported as exact decimal strings.
+ * account, so RLS applies. Money is exported as exact decimal strings.
  * The shape is versioned so the Phase 4 restore can validate it.
  */
 export const BACKUP_FORMAT = "pocket-watch-backup";

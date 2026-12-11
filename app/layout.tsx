@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeSync } from "@/components/shared/theme-sync";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -60,6 +61,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Toaster />
         <ThemeSync />
+        {/* Anonymous visit counts (Vercel Web Analytics). Only reports where it is enabled for the project. */}
+        <Analytics />
       </body>
     </html>
   );

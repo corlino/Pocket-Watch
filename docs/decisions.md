@@ -213,3 +213,11 @@ Phase 3 opens Pocket Watch to other people. Everyone, the owner included, has an
 ## Welcome introduction (2026-12-11)
 
 A whimsical first-visit welcome in the voice of an eccentric sweet-factory owner (original wording, under 100 words): a silly opener, how to use the app, then the insights available. It opens on Home until the person taps "Let's go!" or closes it; `profiles.intro_seen_at` records that, so it shows once per account on any device. Accounts that existed before this change are marked as seen. In the demo, where everyone shares one account, the browser remembers instead (localStorage). Also fixed: opening any sheet no longer pushes the pinned header off screen (`globals.css`, scroll lock moved to the root), and the header sits 1.25rem below the safe area to clear Safari's frosted top edge.
+
+## Password help (2026-12-11)
+
+There's still no email reset (no domain to send from), and a Supabase recovery email can't help: its link signs the person in, but changing a password in the app needs the current one. So the owner sets a temporary password by hand:
+
+    npm run user:reset:prod -- their@email.com
+
+The command shows the account's name, join date and last sign-in so the owner can check it's really them, asks for RESET, then takes the temporary password hidden in the terminal (same rules as the app). It needs the Prod secret key, which lives only in the owner's gitignored `.env.production.local`. Data is untouched; the person signs in and picks their own password under Account Settings → Security. `npm run user:reset` does the same on Dev.

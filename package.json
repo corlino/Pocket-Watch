@@ -17,7 +17,9 @@
     "admin:reset": "node --env-file=.env.local --import tsx scripts/admin-account.mts reset",
     "db:verify:prod": "node --env-file=.env.production.local --import tsx scripts/verify-db.mts",
     "admin:create:prod": "node --env-file=.env.production.local --import tsx scripts/admin-account.mts create",
-    "admin:reset:prod": "node --env-file=.env.production.local --import tsx scripts/admin-account.mts reset"
+    "admin:reset:prod": "node --env-file=.env.production.local --import tsx scripts/admin-account.mts reset",
+    "user:reset": "node --env-file=.env.local --import tsx scripts/user-password.mts",
+    "user:reset:prod": "node --env-file=.env.production.local --import tsx scripts/user-password.mts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -415,7 +415,7 @@ describe("public launch: many accounts", () => {
           ),
         INTRUDER,
       ),
-    ).rejects.toThrow(/foreign key|violates/);
+    ).rejects.toThrow(/another account/);
     const theirHousing = await db.query<{ id: string }>(`select id from public.categories where owner_id = $1 and name = 'Housing'`, [INTRUDER]);
     await expect(
       asOwner(
@@ -427,7 +427,7 @@ describe("public launch: many accounts", () => {
           ),
         INTRUDER,
       ),
-    ).rejects.toThrow(/foreign key|violates/);
+    ).rejects.toThrow(/another account/);
     await expect(
       asOwner(
         () =>
@@ -436,7 +436,7 @@ describe("public launch: many accounts", () => {
           ]),
         INTRUDER,
       ),
-    ).rejects.toThrow(/foreign key|violates/);
+    ).rejects.toThrow(/another account/);
   });
 
   it("removes everything an account owns when it is deleted", async () => {
@@ -478,5 +478,29 @@ describe("public launch: many accounts", () => {
     await asOwner(() => db.query(`update public.preferences set currency_display = 'AUD', last_backup_at = now()`));
     const r = await db.query<{ c: string }>(`select currency_display as c from public.preferences`);
     expect(r.rows[0].c).toBe("AUD");
+  });
+});
+
+describe("API relationships", () => {
+  // The Supabase API can only embed one table in another (e.g. a transaction's
+  // category) when exactly one foreign key links them. A second one makes
+  // every such read fail, so guard against adding one by accident.
+  it("keeps exactly one foreign key between each pair of related tables", async () => {
+    const r = await db.query<{ child: string; parent: string; n: number }>(`
+      select cl.relname as child, pr.relname as parent, count(*)::int as n
+      from pg_constraint c
+      join pg_class cl on cl.oid = c.conrelid
+      join pg_class pr on pr.oid = c.confrelid
+      join pg_namespace ns on ns.oid = cl.relnamespace
+      where c.contype = 'f' and ns.nspname = 'public' and pr.relnamespace = ns.oid
+      group by 1, 2
+      order by 1, 2`);
+    expect(r.rows.filter((row) => row.n !== 1)).toEqual([]);
+    expect(r.rows.map((row) => `${row.child}->${row.parent}`)).toEqual([
+      "budgets->categories",
+      "recurring_schedules->categories",
+      "transactions->categories",
+      "transactions->recurring_schedules",
+    ]);
   });
 });

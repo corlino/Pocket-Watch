@@ -301,7 +301,9 @@ export async function deleteAccount(_prev: DeleteAccountState, formData: FormDat
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Everyone in the demo shares one account, so only end this visitor's
+  // session there; a real account signs out on every device.
+  await supabase.auth.signOut(isDemo ? { scope: "local" } : undefined);
   (await cookies()).delete(ACTIVITY_COOKIE);
   redirect(LOGIN_PATH);
 }
